@@ -1,5 +1,6 @@
 package com.example.unplashapi.presentation.viewmodels
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.unplashapi.domain.models.UserDetail
@@ -59,21 +60,7 @@ class AuthViewModel @Inject constructor(
     val state = _state.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            _token.value = getSavedTokenUseCase()
-            if (_token.value != null) {
-                val loggerUser = getLoggedUserUseCase().username
-                _user.value = loggerUser
-                try {
-                    val userDetail = getLoggedUserUseCase()
-                    prepareEditState(userDetail)
-                } catch (e: Exception) {
-
-                }
-            }
-
-
-        }
+        loadUser()
     }
 
     fun prepareEditState(user: UserDetail) {
@@ -90,6 +77,20 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    fun loadUser(){
+        viewModelScope.launch {
+            _token.value = getSavedTokenUseCase()
+            if (_token.value != null) {
+                try {
+                    val userDetail = getLoggedUserUseCase()
+                    _user.value = userDetail.username
+                    prepareEditState(userDetail)
+                } catch (e: Throwable) {
+                    _user.value = null
+                }
+            }
+        }
+    }
     fun changeUsersData(
         username: String,
         firstName: String,

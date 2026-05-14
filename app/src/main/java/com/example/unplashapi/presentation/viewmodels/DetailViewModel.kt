@@ -35,7 +35,7 @@ class DetailViewModel @Inject constructor(
                 triggerPostUseCase(id)
             }
             catch (e: Exception ){
-             _photoState.value = ResultState.Error(e.message ?: "Unknown Error")
+             _photoState.value = ResultState.Error( " loadPhoto")
             }
 
         }

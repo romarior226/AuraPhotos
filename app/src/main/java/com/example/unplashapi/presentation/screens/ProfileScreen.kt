@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Collections
@@ -27,21 +29,29 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,7 +79,11 @@ fun ProfileScreen(
     onSaveProfile: (String, String, String, String, String, String, String) -> Unit,
     editState: EditProfileUiState
 ) {
-    Scaffold(Modifier.fillMaxWidth()) {
+    Scaffold(Modifier.fillMaxWidth(), topBar = {
+        ProfileTopBar(profile.username, {
+
+        })
+    }) {
         Column(
             Modifier
                 .padding(it)
@@ -229,7 +243,7 @@ fun PhotoGrid(list: List<SimplePhoto>, loadMore: (Int) -> Unit, onPhotoClicked: 
         modifier = Modifier.padding(horizontal = 10.dp),
 
         ) {
-        items(list , key = {photo-> photo.id}) {
+        items(list, key = { photo -> photo.id }) {
             AsyncImage(
                 model = it.urls,
                 contentDescription = null,
@@ -313,7 +327,8 @@ fun MinimalDialog(
                             interactionSource = null,
                             onClick = {
                                 onDismissRequest()
-                            }
+                            },
+                            indication = null,
                         ))
                 }
                 Column(
@@ -438,4 +453,55 @@ fun CustomTextFiled(label: String, value: String, onSaveClickListener: (String) 
                 ))
     }
 
+}
+
+@Composable
+fun ProfileTopBar(username: String, onSettingsClickListener: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(10.dp)
+    ) {
+        Icon(Icons.Default.Add, contentDescription = null)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.weight(1f),
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Text(username)
+            Icon(Icons.Default.ArrowDropDown, contentDescription = null)
+        }
+        Icon(
+            Icons.Default.Settings, contentDescription = null, modifier = Modifier.clickable(
+                interactionSource = null,
+                indication = null,
+                onClick = {
+
+                }
+            ))
+
+    }
+}
+
+@Composable
+fun MediatorNavigation() {
+    val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
+    val scope = rememberCoroutineScope()
+    ModalNavigationDrawer(
+        drawerState = drawerState,
+        drawerContent = {
+            ModalDrawerSheet {
+                Text("Drawer title", modifier = Modifier.padding(16.dp))
+                HorizontalDivider()
+                NavigationDrawerItem(
+                    label = { Text(text = "Drawer Item") },
+                    selected = false,
+                    onClick = { /*TODO*/ }
+                )
+                // ...other drawer items
+            }
+        }
+    ) {
+        // Screen content
+    }
 }
