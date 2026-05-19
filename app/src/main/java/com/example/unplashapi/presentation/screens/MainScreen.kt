@@ -4,8 +4,6 @@ import UnplashApiTheme
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -71,7 +69,14 @@ fun MainScreen(
                                 restoreState = true
                             }
                         }
-                    }
+                    },
+                    tryLoadPosts = {
+                        postViewModel.loadPosts(1)
+                    },
+                    tryLoadUser = {
+                        authViewModel.loadUser()
+                    },
+                    isUserNull = myUsername == null,
                 )
             }
         }
@@ -91,7 +96,10 @@ fun MainScreen(
 @Composable
 fun BottomBar(
     currentRoute: String,
-    onItemClickListener: (String) -> Unit
+    onItemClickListener: (String) -> Unit,
+    tryLoadUser: () -> Unit,
+    tryLoadPosts: () -> Unit,
+    isUserNull: Boolean
 ) {
     val items = listOf(
         NavItems.Home,
@@ -123,6 +131,14 @@ fun BottomBar(
             NavigationBarItem(
                 selected = selected,
                 onClick = {
+                    if (item == NavItems.Profile) {
+                        if (isUserNull) {
+                            tryLoadUser()
+                        }
+                    }
+                    if (item == NavItems.Home) {
+                        tryLoadPosts()
+                    }
                     onItemClickListener(item.route)
                 },
                 icon = {
@@ -154,8 +170,12 @@ fun BottomBar(
 fun PreviewBottomBar() {
     UnplashApiTheme {
         BottomBar(
-            currentRoute = ""
-        ) { }
+            currentRoute = "",
+            onItemClickListener = {},
+            tryLoadUser = {},
+            isUserNull = true,
+            tryLoadPosts = {}
+        )
     }
 
 }

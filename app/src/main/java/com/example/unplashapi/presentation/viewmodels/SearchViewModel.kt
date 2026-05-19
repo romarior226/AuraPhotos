@@ -42,7 +42,7 @@ class SearchViewModel @Inject constructor(
                     try {
                         _searchState.value = ResultState.Success(searchPhotosUseCase(query))
                     } catch (e: Exception) {
-                        _searchState.value = ResultState.Error(e.message ?: "Unknown Error")
+                        _searchState.value = ResultState.Error( "init Error в Search")
                     }
                 }
         }
@@ -57,7 +57,7 @@ class SearchViewModel @Inject constructor(
                 _searchState.value =
                     ResultState.Success(current + more.filter { it.id !in currentIds })
             } catch (e: Exception) {
-                _searchState.value = ResultState.Error(e.message ?: "Unknown Error")
+                _searchState.value = ResultState.Error( "loadMoreSearchedPhotos Error")
             }
         }
     }

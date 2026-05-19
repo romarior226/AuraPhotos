@@ -9,23 +9,23 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
-    class FavouritePostRepositoryImpl @Inject constructor(val photoDao: PhotoDao) :
+class FavouritePostRepositoryImpl @Inject constructor(val photoDao: PhotoDao) :
     FavouritePostRepository {
 
 
-    override  fun getFavouritePosts(): Flow<List<Post>> {
-        return photoDao.getAllPhotos().map { it ->
-            it.map {photoDbModel ->
+    override fun getFavouritePosts(): Flow<List<Post>> {
+        return photoDao.getAllFavPhotos().map { it ->
+            it.map { photoDbModel ->
                 photoDbModel.toModel()
             }
         }
     }
 
     override suspend fun addFavouritePost(post: Post): Long {
-        return photoDao.insertPhoto(post.toDbModel())
+        return photoDao.insertFavPhoto(post.toDbModel())
     }
 
     override suspend fun deleteFavouritePost(id: String) {
-        photoDao.deletePhoto(id)
+        photoDao.deleteFavPhoto(id)
     }
 }

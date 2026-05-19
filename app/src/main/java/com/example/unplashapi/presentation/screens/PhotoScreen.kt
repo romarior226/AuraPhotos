@@ -1,9 +1,11 @@
 package com.example.unplashapi.presentation.screens
 
-
 import android.annotation.SuppressLint
+import android.app.DownloadManager
+import android.os.Environment
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,8 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
@@ -29,26 +29,28 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import coil.compose.AsyncImage
 import com.example.unplashapi.domain.models.Post
 import com.example.unplashapi.navgition.Screen
 import com.example.unplashapi.presentation.viewmodels.PostViewModel
-import kotlinx.coroutines.delay
 
 
 @Composable
@@ -57,60 +59,87 @@ fun PhotoFeedScreen(
     onPostClickListener: (Post) -> Unit,
     onAvatarClickListener: (String) -> Unit,
 ) {
+    val context = LocalContext.current
+    val downloadManager = context.getSystemService(DownloadManager::class.java)
 
-    val loadingState by viewModel.isLoading.collectAsState()
-    val errorState by viewModel.error.collectAsState()
-    val currentPosts by viewModel.posts.collectAsState()
-    val listState = rememberLazyListState()
-    val currentPage = remember { mutableIntStateOf(1) }
-    val shouldLoadMore = remember {
-        derivedStateOf {
-            val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull()
-            lastVisibleItem != null && lastVisibleItem.index >= listState.layoutInfo.totalItemsCount - 2
+    val downloadPhoto = { url: String ->
+        val request = DownloadManager.Request(url.toUri()).apply {
+            setTitle("Завантаження зображення")
+            setDescription("Збереження у галерею...")
+            setMimeType("image/jpeg")
+            setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            setDestinationInExternalPublicDir(
+                Environment.DIRECTORY_PICTURES,
+                "image_${System.currentTimeMillis()}.jpg"
+            )
         }
+        downloadManager.enqueue(request)
     }
-    LaunchedEffect(shouldLoadMore.value) {
-        if (shouldLoadMore.value) {
-            delay(500)
-            viewModel.loadMorePosts(++currentPage.intValue)
-        }
-    }
-    Scaffold(
-        topBar = {
 
-        },
-        bottomBar = {
-        }
-    ) {
-        if (errorState != null) {
-            Text(errorState ?: "")
-        } else if (loadingState) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator()
+    val lazyPosts = viewModel.pagedPosts.collectAsLazyPagingItems()
+    val favouriteIds by viewModel.favouriteIds.collectAsState()
+
+    Scaffold { paddingValues ->
+        when {
+            // Початкове завантаження
+            lazyPosts.loadState.refresh is LoadState.Loading && lazyPosts.itemCount == 0 -> {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator()
+                }
             }
-        } else
-            LazyColumn(Modifier.padding(it), state = listState) {
-                items(currentPosts, key = { post -> post.id }) { post ->
-                    PostItem(
-                        currentPost = post,
-                        changeFavourite = { post ->
-                            viewModel.toggleFavourite(post.id)
-                        },
-                        onPostClickListener,
-                        onAvatarClickListener
-                    )
+            // Помилка при першому завантаженні
+            lazyPosts.loadState.refresh is LoadState.Error && lazyPosts.itemCount == 0 -> {
+                val e = lazyPosts.loadState.refresh as LoadState.Error
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(e.error.message ?: "Помилка завантаження")
+                }
+            }
 
+            else -> {
+                LazyColumn(Modifier.padding(paddingValues)) {
+                    items(
+                        count = lazyPosts.itemCount,
+                        key = lazyPosts.itemKey { it.id }
+                    ) { index ->
+                        val post = lazyPosts[index]?.copy(
+                            isFavourite = lazyPosts[index]?.id in favouriteIds
+                        )
+                        if (post != null) {
+                            PostItem(
+                                currentPost = post,
+                                changeFavourite = { viewModel.toggleFavourite(it.id) },
+                                onPostClickListener,
+                                onAvatarClickListener,
+                                downloadPhoto
+                            )
+                        }
+                    }
+
+                    item {
+                        if (lazyPosts.loadState.append is LoadState.Loading) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .padding(16.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CircularProgressIndicator()
+                            }
+                        }
+                    }
                 }
             }
         }
     }
+}
 
 @Composable
 fun PostItem(
     currentPost: Post,
     changeFavourite: (Post) -> Unit,
     onPostClickListener: (Post) -> Unit,
-    onAvatarClickListener: (String) -> Unit
+    onAvatarClickListener: (String) -> Unit,
+    onDownLoadClickListener: (String) -> Long
 ) {
     Box(
         Modifier
@@ -129,7 +158,8 @@ fun PostItem(
                         interactionSource = null,
                         onClick = {
                             onAvatarClickListener(currentPost.authorUserName)
-                        }
+                        },
+                        indication = null,
                     ),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -173,7 +203,8 @@ fun PostItem(
                             interactionSource = null,
                             onClick = {
                                 onPostClickListener(currentPost)
-                            }
+                            },
+                            indication = null,
                         ),
                     contentScale = ContentScale.FillWidth
                 )
@@ -189,6 +220,13 @@ fun PostItem(
                         contentDescription = null,
                         Modifier
                             .size(30.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = ripple(),
+                                onClick = {
+                                    onDownLoadClickListener(currentPost.imageUrl)
+                                }
+                            )
                     )
                     Spacer(modifier = Modifier.weight(1f))
                     Icon(
@@ -207,7 +245,8 @@ fun PostItem(
                                 interactionSource = null,
                                 onClick = {
                                     changeFavourite(currentPost)
-                                }
+                                },
+                                indication = null,
                             )
                     )
 
@@ -216,9 +255,6 @@ fun PostItem(
         }
     }
 }
-
-//positionClick:(Int)-> Unit)
-
 
 @SuppressLint("UnusedMaterial3ScaffoldPaddingParameter")
 @Preview
@@ -230,11 +266,16 @@ fun PhotoFeedPreview() {
                 currentRoute = Screen.PostsScreen.route,
                 onItemClickListener = {
 
-                }
+                },
+                tryLoadUser = {
+
+                },
+                isUserNull = true,
+                tryLoadPosts = {  }
             )
         }
     ) {
-        Column() {
+        Column {
             PostItem(
                 currentPost = Post(
                     id = "sdfsfsdf",
@@ -246,7 +287,10 @@ fun PhotoFeedPreview() {
                 ),
                 changeFavourite = {},
                 {},
-                {}
+                {},
+                onDownLoadClickListener = {
+                    it.toLong()
+                },
             )
             PostItem(
                 currentPost = Post(
@@ -259,7 +303,10 @@ fun PhotoFeedPreview() {
                 ),
                 changeFavourite = {},
                 {},
-                {}
+                {},
+                onDownLoadClickListener = {
+                    it.toLong()
+                },
             )
         }
 

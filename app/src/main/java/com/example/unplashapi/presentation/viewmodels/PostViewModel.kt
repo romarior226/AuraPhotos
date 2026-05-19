@@ -1,17 +1,22 @@
 package com.example.unplashapi.presentation.viewmodels
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
 import com.example.unplashapi.domain.models.Post
 import com.example.unplashapi.domain.models.SimplePhoto
 import com.example.unplashapi.domain.models.UserDetail
 import com.example.unplashapi.domain.usecases.AddFavouriteUseCase
 import com.example.unplashapi.domain.usecases.DeleteFavouriteUseCase
+import com.example.unplashapi.domain.usecases.GetCachedPostUseCase
 import com.example.unplashapi.domain.usecases.GetListFavouritePostUseCase
 import com.example.unplashapi.domain.usecases.GetListPostUseCase
 import com.example.unplashapi.domain.usecases.GetUserUseCase
 import com.example.unplashapi.domain.usecases.GetUsersPhotoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -19,7 +24,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.toSet
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -31,9 +35,9 @@ class PostViewModel @Inject constructor(
     val addFavouriteUseCase: AddFavouriteUseCase,
     val deleteFavouriteUseCase: DeleteFavouriteUseCase,
     val getUserUseCase: GetUserUseCase,
-    val getUsersPhotoUseCase: GetUsersPhotoUseCase
+    val getUsersPhotoUseCase: GetUsersPhotoUseCase,
+    val getCachedPostUseCase: GetCachedPostUseCase
 ) : ViewModel() {
-
 
     val favouriteIds = getListFavouritePostUseCase()
         .map { list ->
@@ -68,11 +72,19 @@ class PostViewModel @Inject constructor(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
     )
+    val cachedPosts = getCachedPostUseCase()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.Eagerly,
+            initialValue = emptyList()
+        )
+
+    val pagedPosts: Flow<PagingData<Post>> =
+        getListPostsUseCase.getPaged()
+            .cachedIn(viewModelScope)
 
     init {
         loadPosts(1)
-
-
     }
 
 
@@ -85,7 +97,7 @@ class PostViewModel @Inject constructor(
                 _currentUser.value = user
                 loadUsersPhoto(user.username)
             } catch (e: Exception) {
-                _error.value = e.message
+                _error.value = "Помилка юзера"
             }
 
         }
@@ -96,22 +108,11 @@ class PostViewModel @Inject constructor(
             try {
                 _usersPhotos.value += getUsersPhotoUseCase(userName, page)
             } catch (e: Exception) {
-                _error.value = e.message
+                _error.value = "Помилка в loadNextPage"
             }
 
         }
 
-    }
-
-    fun loadMorePosts(page: Int) {
-        viewModelScope.launch {
-            try {
-                _remotePosts.value += getListPostsUseCase(page)
-            } catch (e: Exception) {
-                _error.value = e.message
-            }
-
-        }
     }
 
     fun loadUsersPhoto(userName: String) {
@@ -144,7 +145,9 @@ class PostViewModel @Inject constructor(
             try {
                 _remotePosts.value = getListPostsUseCase(page)
             } catch (e: Exception) {
-                _error.value = e.message
+                if (_remotePosts.value.isEmpty()) {
+                    _error.value = "Невдалось завантажити дані"
+                }
             } finally {
                 _isLoading.value = false
             }

@@ -1,6 +1,7 @@
 package com.example.unplashapi.data.mapper
 
-import com.example.unplashapi.data.models.PhotoDbModel
+import com.example.unplashapi.data.models.FavPhotoDbModel
+import com.example.unplashapi.data.models.PostCacheEntity
 import com.example.unplashapi.data.network.model.DetailPhotoDTO
 import com.example.unplashapi.data.network.model.DetailPhotoStatisticDTO
 import com.example.unplashapi.data.network.model.PostDTO
@@ -43,7 +44,7 @@ fun DetailPhotoStatisticDTO.toModel(): PhotoStatistics {
     )
 }
 
-fun PhotoDbModel.toModel(): Post {
+fun FavPhotoDbModel.toModel(): Post {
     return Post(
         id = this.id,
         authorName = this.authorName,
@@ -55,8 +56,8 @@ fun PhotoDbModel.toModel(): Post {
     )
 }
 
-fun Post.toDbModel(): PhotoDbModel {
-    return PhotoDbModel(
+fun Post.toDbModel(): FavPhotoDbModel {
+    return FavPhotoDbModel(
         id = this.id,
         authorName = this.authorName,
         authorUserName = this.authorUserName,
@@ -64,6 +65,27 @@ fun Post.toDbModel(): PhotoDbModel {
         imageUrl = this.imageUrl,
         location = this.location,
         isFavourite = this.isFavourite
+    )
+}
+
+fun Post.toCached(): PostCacheEntity {
+    return PostCacheEntity(
+        id = id,
+        authorName = authorName,
+        authorUserName = authorUserName,
+        authorAvatar = authorAvatar,
+        imageUrl = imageUrl,
+        location = location
+    )
+}
+fun PostCacheEntity.toModel(): Post {
+    return Post(
+        id = id,
+        authorName = authorName,
+        authorUserName = authorUserName,
+        authorAvatar = authorAvatar,
+        imageUrl = imageUrl,
+        location = location
     )
 }
 

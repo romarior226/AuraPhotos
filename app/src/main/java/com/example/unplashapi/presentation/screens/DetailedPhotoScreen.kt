@@ -5,6 +5,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -228,6 +229,7 @@ fun DetailedScreen(
 }
 
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Tags(tags: List<String>) {
     Text(
@@ -294,7 +296,8 @@ fun Stats(viewsCount: Int, downloads: Int, onShareClickListener: () -> Unit) {
                 interactionSource = null,
                 onClick = {
                     onShareClickListener()
-                }
+                },
+                indication = null,
             ),
         )
         Spacer(Modifier.width(15.dp))
@@ -304,7 +307,8 @@ fun Stats(viewsCount: Int, downloads: Int, onShareClickListener: () -> Unit) {
             tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.clickable(
                 interactionSource = null,
-                onClick = {}
+                onClick = {},
+                indication = null,
             ),
         )
         Spacer(Modifier.width(15.dp))
@@ -315,8 +319,10 @@ fun Stats(viewsCount: Int, downloads: Int, onShareClickListener: () -> Unit) {
 
             modifier = Modifier.clickable(
                 interactionSource = null,
-                onClick = {}
+                onClick = {},
+                indication = null,
             ),
+
         )
 
 

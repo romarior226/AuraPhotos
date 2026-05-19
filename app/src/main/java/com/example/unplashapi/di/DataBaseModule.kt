@@ -22,7 +22,8 @@ object DataBaseModule {
             context = context,
             klass = PhotoDatabase::class.java,
             name = "photoDatabase"
-        ).build()
+        ).fallbackToDestructiveMigration()
+            .build()
     }
 
     @Provides
