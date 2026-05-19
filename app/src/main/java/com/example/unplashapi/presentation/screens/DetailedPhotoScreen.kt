@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridS
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Download
@@ -69,6 +70,8 @@ fun DetailedScreen(
     onAvatarClickListener: (String) -> Unit,
     loadMorePhoto: (Int) -> Unit,
     onPhotoClicked: (String) -> Unit,
+    isFavourite: Boolean,
+    onFavouriteClickListener: () -> Unit,
 ) {
     val listState = rememberLazyStaggeredGridState()
     val currentPage = remember { mutableIntStateOf(2) }
@@ -124,9 +127,13 @@ fun DetailedScreen(
                     )
                     Icon(Icons.Default.Add, contentDescription = null, Modifier.size(30.dp))
                     Icon(
-                        Icons.Default.BookmarkBorder,
+                        if (!isFavourite) Icons.Default.BookmarkBorder else Icons.Default.Bookmark,
                         contentDescription = null,
-                        Modifier.size(30.dp)
+                        Modifier.size(30.dp).clickable(
+                            onClick = {
+                                onFavouriteClickListener()
+                            }
+                        )
                     )
                 }
 
@@ -323,7 +330,7 @@ fun Stats(viewsCount: Int, downloads: Int, onShareClickListener: () -> Unit) {
                 indication = null,
             ),
 
-        )
+            )
 
 
     }
@@ -331,7 +338,7 @@ fun Stats(viewsCount: Int, downloads: Int, onShareClickListener: () -> Unit) {
 
 fun converter(count: Int): String {
     return if (count < 1000) count.toString()
-    else if (count < 1000000) "%.1f".format(count.toFloat() / 1_000) +"K"
+    else if (count < 1000000) "%.1f".format(count.toFloat() / 1_000) + "K"
     else "%.1f".format(count.toFloat() / 1_000_000) + "M"
 }
 
@@ -381,5 +388,7 @@ fun DetailedScreenPreview() {
             valuesViews = listOf(),
             valuesDownloads = listOf()
         ),
+        isFavourite = true,
+        onFavouriteClickListener = {},
     )
 }

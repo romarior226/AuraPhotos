@@ -13,7 +13,7 @@ class FavouritePostRepositoryImpl @Inject constructor(val photoDao: PhotoDao) :
     FavouritePostRepository {
 
 
-    override fun getFavouritePosts(): Flow<List<Post>> {
+    override fun getFavouritePosts(userId: String): Flow<List<Post>> {
         return photoDao.getAllFavPhotos().map { it ->
             it.map { photoDbModel ->
                 photoDbModel.toModel()
@@ -21,11 +21,14 @@ class FavouritePostRepositoryImpl @Inject constructor(val photoDao: PhotoDao) :
         }
     }
 
-    override suspend fun addFavouritePost(post: Post): Long {
+    override suspend fun addFavouritePost(
+        userId: String,
+        post: Post
+    ): Long {
         return photoDao.insertFavPhoto(post.toDbModel())
     }
 
-    override suspend fun deleteFavouritePost(id: String) {
+    override suspend fun deleteFavouritePost(userId: String, id: String) {
         photoDao.deleteFavPhoto(id)
     }
 }

@@ -3,6 +3,7 @@ package com.example.unplashapi.di
 import com.example.unplashapi.data.network.repo.AuthRepositoryImpl
 import com.example.unplashapi.data.network.repo.DetailedPostRepositoryImpl
 import com.example.unplashapi.data.network.repo.FavouritePostRepositoryImpl
+import com.example.unplashapi.data.network.repo.FirebaseFavouritePostRepositoryImpl
 import com.example.unplashapi.data.network.repo.PostRepositoryImpl
 import com.example.unplashapi.domain.repo.AuthRepository
 import com.example.unplashapi.domain.repo.DetailedPostRepository
@@ -21,9 +22,14 @@ abstract class RepositoryModule {
         postRepositoryImpl: PostRepositoryImpl
     ): PostRepository
 
+    //    @Binds
+    //    abstract fun bindFavouritePostRepository(
+    //        favouritePostRepository: FavouritePostRepositoryImpl
+    //    ): FavouritePostRepository
+
     @Binds
-    abstract fun bindFavouritePostRepository(
-        favouritePostRepository: FavouritePostRepositoryImpl
+    abstract fun bindFirebaseFavRepo(
+        impl: FirebaseFavouritePostRepositoryImpl // Наш новий репозиторій
     ): FavouritePostRepository
 
     @Binds

@@ -4,6 +4,7 @@ import com.example.unplashapi.data.models.FavPhotoDbModel
 import com.example.unplashapi.data.models.PostCacheEntity
 import com.example.unplashapi.data.network.model.DetailPhotoDTO
 import com.example.unplashapi.data.network.model.DetailPhotoStatisticDTO
+import com.example.unplashapi.data.network.model.FirebasePostDto
 import com.example.unplashapi.data.network.model.PostDTO
 import com.example.unplashapi.data.network.model.SimplePhotoDTO
 import com.example.unplashapi.data.network.model.TokenDTO
@@ -68,6 +69,28 @@ fun Post.toDbModel(): FavPhotoDbModel {
     )
 }
 
+fun FirebasePostDto.toModel(): Post {
+    return Post(
+        id = id,
+        authorName = authorName,
+        authorUserName = authorUserName,
+        authorAvatar = authorAvatar,
+        imageUrl = imageUrl,
+        location = location,
+        isFavourite = true
+    )
+}
+
+fun Post.toFirebaseDto(): FirebasePostDto {
+    return FirebasePostDto(
+        id = id,
+        authorName = authorName,
+        authorUserName = authorUserName,
+        authorAvatar = authorAvatar,
+        imageUrl = imageUrl,
+        location = location
+    )
+}
 fun Post.toCached(): PostCacheEntity {
     return PostCacheEntity(
         id = id,
@@ -78,6 +101,7 @@ fun Post.toCached(): PostCacheEntity {
         location = location
     )
 }
+
 fun PostCacheEntity.toModel(): Post {
     return Post(
         id = id,

@@ -20,6 +20,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.unplashapi.AppDataStore
 import com.example.unplashapi.BuildConfig
+import com.example.unplashapi.domain.models.Post
 import com.example.unplashapi.domain.models.ResultState
 import com.example.unplashapi.presentation.screens.AuthorizationScreen
 import com.example.unplashapi.presentation.screens.DetailedScreen
@@ -60,9 +61,9 @@ fun AppNavGraph(
         composable(Screen.SearchScreen.route) {
             val searchState by searchViewModel.searchState.collectAsState()
             SearchScreen(
-                searchState  = searchState,
+                searchState = searchState,
                 searchQuery = {
-                    searchViewModel.    onQueryChanged(it)
+                    searchViewModel.onQueryChanged(it)
                 },
                 loadMorePhoto = {
                     searchViewModel.loadMoreSearchedPhotos(it)
@@ -74,117 +75,132 @@ fun AppNavGraph(
             )
         }
 
-    composable(Screen.FavouriteScreen.route) {
+        composable(Screen.FavouriteScreen.route) {
 
-    }
-    composable(Screen.AuthScreen.route) {
-        val isAuthorized by authViewModel.isAuthorized.collectAsState()
-        val context = LocalContext.current
-        LaunchedEffect(isAuthorized) {
-            if (isAuthorized) {
-                navHostController.navigate(Screen.PostsScreen.route) {
-                    popUpTo(Screen.AuthScreen.route) { inclusive = true }
+        }
+        composable(Screen.AuthScreen.route) {
+            val isAuthorized by authViewModel.isAuthorized.collectAsState()
+            val context = LocalContext.current
+            LaunchedEffect(isAuthorized) {
+                if (isAuthorized) {
+                    navHostController.navigate(Screen.PostsScreen.route) {
+                        popUpTo(Screen.AuthScreen.route) { inclusive = true }
+                    }
                 }
             }
-        }
-        AuthorizationScreen {
-            val intent = CustomTabsIntent.Builder().build()
-            intent.launchUrl(
-                context, Uri.parse(
-                    "https://unsplash.com/oauth/authorize?client_id=${BuildConfig.UNSPLASH_KEY}&redirect_uri=unsplashapp://callback&response_type=code&scope=public+read_user+write_user+write_likes"
-                )
-            )
-        }
-    }
-
-    composable(
-        route = Screen.DetailedPostScreen.route,
-        arguments = listOf(navArgument("postId") { type = NavType.StringType })
-    ) { navBackStackEntry ->
-        val postId = navBackStackEntry.arguments?.getString("postId")
-        val photoState by detailViewModel.photoState.collectAsState()
-
-        LaunchedEffect(postId) {
-            if (postId != null) detailViewModel.loadPhoto(postId)
-        }
-        val collection by postViewModel.usersPhotos.collectAsState()
-        val statistics by detailViewModel.photoStatistics.collectAsState()
-        when (val state = photoState) {
-            is ResultState.Error -> Text(state.message)
-            ResultState.Loading -> Box(
-                Modifier.fillMaxSize(),
-                contentAlignment = Alignment.Center
-            ) {
-                CircularProgressIndicator()
-            }
-
-            is ResultState.Success -> DetailedScreen(
-                detailPhoto = state.data,
-                onBackPressed = {
-                    navHostController.popBackStack()
-                },
-                onAvatarClickListener = { userId ->
-                    val route = Screen.UserProfileScreen.getRouteWithArgs(userId)
-                    navHostController.navigate(route)
-                },
-                collection = collection.filter { photoFromGrid ->
-                    photoFromGrid.id != state.data.id
-                },
-                loadMorePhoto = { page ->
-                    postViewModel.loadNextPage(state.data.authorUserName, page)
-                },
-                onPhotoClicked = { photoId ->
-                    val route = Screen.DetailedPostScreen.getRouteWithArgs(photoId)
-                    navHostController.navigate(route)
-                },
-                photoStatistics = statistics
-                    ?: throw IllegalArgumentException("There are no Statistics"),
-            )
-        }
-
-    }
-
-    composable(
-        route = Screen.UserProfileScreen.route,
-        arguments = listOf(navArgument("userId") { type = NavType.StringType })
-    ) { navBackStackEntry ->
-        val userId = navBackStackEntry.arguments?.getString("userId")
-        val user by postViewModel.currentUser.collectAsState()
-        val collection by postViewModel.usersPhotos.collectAsState()
-        LaunchedEffect(userId) {
-            if (userId != null) {
-                postViewModel.loadUser(userId)
-            }
-
-        }
-        val currentUser by authViewModel.user.collectAsState()
-        val editState by authViewModel.state.collectAsState()
-        user?.let {
-            ProfileScreen(
-                profile = it, collection = collection,
-                loadMorePhoto = { page ->
-                    postViewModel.loadNextPage(it.username, page)
-                },
-                onBackPressed = { navHostController.popBackStack() },
-                onPhotoClicked = { photoId ->
-                    val route = Screen.DetailedPostScreen.getRouteWithArgs(photoId)
-                    navHostController.navigate(route)
-                },
-                isEditable = currentUser == it.username,
-                onSaveProfile = { username, firstName, lastName, email, location, bio, instagramUsername ->
-                    authViewModel.changeUsersData(
-                        username,
-                        firstName,
-                        lastName,
-                        email,
-                        location,
-                        bio,
-                        instagramUsername
+            AuthorizationScreen {
+                val intent = CustomTabsIntent.Builder().build()
+                intent.launchUrl(
+                    context, Uri.parse(
+                        "https://unsplash.com/oauth/authorize?client_id=${BuildConfig.UNSPLASH_KEY}&redirect_uri=unsplashapp://callback&response_type=code&scope=public+read_user+write_user+write_likes"
                     )
-                },
-                editState = editState,
-            )
+                )
+            }
+        }
+
+        composable(
+            route = Screen.DetailedPostScreen.route,
+            arguments = listOf(navArgument("postId") { type = NavType.StringType })
+        ) { navBackStackEntry ->
+            val postId = navBackStackEntry.arguments?.getString("postId")
+            val photoState by detailViewModel.photoState.collectAsState()
+
+            LaunchedEffect(postId) {
+                if (postId != null) detailViewModel.loadPhoto(postId)
+            }
+            val favId by postViewModel.favouriteIds.collectAsState()
+            val collection by postViewModel.usersPhotos.collectAsState()
+            val statistics by detailViewModel.photoStatistics.collectAsState()
+            when (val state = photoState) {
+                is ResultState.Error -> Text(state.message)
+                ResultState.Loading -> Box(
+                    Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+
+                is ResultState.Success -> DetailedScreen(
+                    detailPhoto = state.data,
+                    onBackPressed = {
+                        navHostController.popBackStack()
+                    },
+                    onAvatarClickListener = { userId ->
+                        val route = Screen.UserProfileScreen.getRouteWithArgs(userId)
+                        navHostController.navigate(route)
+                    },
+                    collection = collection.filter { photoFromGrid ->
+                        photoFromGrid.id != state.data.id
+                    },
+                    loadMorePhoto = { page ->
+                        postViewModel.loadNextPage(state.data.authorUserName, page)
+                    },
+                    onPhotoClicked = { photoId ->
+                        val route = Screen.DetailedPostScreen.getRouteWithArgs(photoId)
+                        navHostController.navigate(route)
+                    },
+                    photoStatistics = statistics
+                        ?: throw IllegalArgumentException("There are no Statistics"),
+                    isFavourite = favId.contains(state.data.id),
+                    onFavouriteClickListener = {
+                        postViewModel.toggleFavourite(
+                            Post(
+                                id = state.data.id,
+                                authorName = state.data.authorName,
+                                authorUserName = state.data.authorUserName,
+                                authorAvatar = state.data.authorAvatar,
+                                imageUrl = state.data.urls,
+                                location = state.data.location,
+                                isFavourite = favId.contains(state.data.id)
+                            )
+                        )
+                    }
+                )
+            }
+
+        }
+
+        composable(
+            route = Screen.UserProfileScreen.route,
+            arguments = listOf(navArgument("userId") { type = NavType.StringType })
+        ) { navBackStackEntry ->
+            val userId = navBackStackEntry.arguments?.getString("userId")
+            val user by postViewModel.currentUser.collectAsState()
+            val collection by postViewModel.usersPhotos.collectAsState()
+            LaunchedEffect(userId) {
+                if (userId != null) {
+                    postViewModel.loadUser(userId)
+                }
+
+            }
+            val currentUser by authViewModel.user.collectAsState()
+            val editState by authViewModel.state.collectAsState()
+            user?.let {
+                ProfileScreen(
+                    profile = it, collection = collection,
+                    loadMorePhoto = { page ->
+                        postViewModel.loadNextPage(it.username, page)
+                    },
+                    onBackPressed = { navHostController.popBackStack() },
+                    onPhotoClicked = { photoId ->
+                        val route = Screen.DetailedPostScreen.getRouteWithArgs(photoId)
+                        navHostController.navigate(route)
+                    },
+                    isEditable = currentUser == it.username,
+                    onSaveProfile = { username, firstName, lastName, email, location, bio, instagramUsername ->
+                        authViewModel.changeUsersData(
+                            username,
+                            firstName,
+                            lastName,
+                            email,
+                            location,
+                            bio,
+                            instagramUsername
+                        )
+                    },
+                    editState = editState,
+                )
+            }
         }
     }
-}
 }
