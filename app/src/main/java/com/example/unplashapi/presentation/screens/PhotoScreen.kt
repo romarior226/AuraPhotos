@@ -107,13 +107,14 @@ fun PhotoFeedScreen(
                         if (post != null) {
                             PostItem(
                                 currentPost = post,
-                                changeFavourite = { viewModel.toggleFavourite(post) },
+                                changeFavourite = { viewModel.toggleFavourite(it.id) },
                                 onPostClickListener,
                                 onAvatarClickListener,
                                 downloadPhoto
                             )
                         }
                     }
+
                     item {
                         if (lazyPosts.loadState.append is LoadState.Loading) {
                             Box(
@@ -245,7 +246,7 @@ fun PostItem(
                                 onClick = {
                                     changeFavourite(currentPost)
                                 },
-                                indication = ripple(),
+                                indication = null,
                             )
                     )
 

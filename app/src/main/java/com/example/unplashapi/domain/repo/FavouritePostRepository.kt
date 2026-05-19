@@ -4,11 +4,11 @@ import com.example.unplashapi.domain.models.Post
 import kotlinx.coroutines.flow.Flow
 
 interface FavouritePostRepository {
-    fun getFavouritePosts(userId: String): Flow<List<Post>>
+    fun getFavouritePosts(): Flow<List<Post>>
 
-    suspend fun addFavouritePost(userId: String , post: Post ): Long
+    suspend fun addFavouritePost(post: Post): Long
 
-    suspend fun deleteFavouritePost(userId: String , id: String)
+    suspend fun deleteFavouritePost(id: String)
 
 
 }

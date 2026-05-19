@@ -1,5 +1,6 @@
 package com.example.unplashapi.presentation.viewmodels
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.paging.PagingData
@@ -12,7 +13,6 @@ import com.example.unplashapi.domain.usecases.DeleteFavouriteUseCase
 import com.example.unplashapi.domain.usecases.GetCachedPostUseCase
 import com.example.unplashapi.domain.usecases.GetListFavouritePostUseCase
 import com.example.unplashapi.domain.usecases.GetListPostUseCase
-import com.example.unplashapi.domain.usecases.GetLoggedUserUseCase
 import com.example.unplashapi.domain.usecases.GetUserUseCase
 import com.example.unplashapi.domain.usecases.GetUsersPhotoUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -36,13 +36,19 @@ class PostViewModel @Inject constructor(
     val deleteFavouriteUseCase: DeleteFavouriteUseCase,
     val getUserUseCase: GetUserUseCase,
     val getUsersPhotoUseCase: GetUsersPhotoUseCase,
-    val getCachedPostUseCase: GetCachedPostUseCase,
-    val getLoggedUserUseCase: GetLoggedUserUseCase
+    val getCachedPostUseCase: GetCachedPostUseCase
 ) : ViewModel() {
 
-    val myUserId = MutableStateFlow("")
-    private val _favouriteIds = MutableStateFlow<Set<String>>(emptySet())
-    val favouriteIds: StateFlow<Set<String>> = _favouriteIds
+    val favouriteIds = getListFavouritePostUseCase()
+        .map { list ->
+            list.map {
+                it.id
+            }.toSet()
+        }.stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptySet()
+        )
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
@@ -79,22 +85,6 @@ class PostViewModel @Inject constructor(
 
     init {
         loadPosts(1)
-        loadMyUser()
-    }
-    fun loadMyUser(){
-        viewModelScope.launch {
-            try {
-                val userId = getLoggedUserUseCase().id
-                myUserId.value = userId
-                viewModelScope.launch {
-                    getListFavouritePostUseCase(userId = userId).collect { list ->
-                        _favouriteIds.value = list.map { it.id }.toSet()
-                    }
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
     }
 
 
@@ -137,15 +127,13 @@ class PostViewModel @Inject constructor(
 
     }
 
-    fun toggleFavourite(post: Post) {
+    fun toggleFavourite(id: String) {
+        val currentPost = posts.value.find { it.id == id } ?: return
         viewModelScope.launch {
-            val currentUserId = myUserId.value
-            if (currentUserId.isEmpty()) return@launch
-            val isCurrentlyFavourite = favouriteIds.value.contains(post.id)
-            if (isCurrentlyFavourite) {
-                deleteFavouriteUseCase(myUserId.value,post.id )
+            if (currentPost.isFavourite) {
+                deleteFavouriteUseCase(id)
             } else {
-                addFavouriteUseCase(myUserId.value, post.copy(isFavourite = true))
+                addFavouriteUseCase(currentPost.copy(isFavourite = true))
             }
         }
     }
@@ -157,10 +145,13 @@ class PostViewModel @Inject constructor(
             try {
                 _remotePosts.value = getListPostsUseCase(page)
             } catch (e: Exception) {
-                _error.value = e.message
+                if (_remotePosts.value.isEmpty()) {
+                    _error.value = "Невдалось завантажити дані"
+                }
             } finally {
                 _isLoading.value = false
             }
         }
     }
+
 }

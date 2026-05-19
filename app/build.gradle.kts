@@ -7,7 +7,6 @@ plugins {
     id("com.google.devtools.ksp")
     id("com.google.dagger.hilt.android")
     id("org.jetbrains.kotlin.plugin.serialization") version "2.2.20"
-    id("com.google.gms.google-services")
 }
 
 android {
@@ -17,7 +16,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.romarior226"
+        applicationId = "com.example.unplashapi"
         minSdk = 30
         targetSdk = 36
         versionCode = 1
@@ -25,8 +24,6 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
-
-        // Отримуємо ключ прямо з gradle.properties
         val unsplashKey = project.findProperty("UNSPLASH_KEY")?.toString() ?: ""
         buildConfigField("String", "UNSPLASH_KEY", "\"$unsplashKey\"")
 
@@ -67,18 +64,6 @@ dependencies {
     implementation("androidx.credentials:credentials:1.2.2")
     implementation("androidx.credentials:credentials-play-services-auth:1.2.2")
     implementation("com.google.android.libraries.identity.googleid:googleid:1.1.1")
-
-    // 1. Firebase BoM (Керує сумісністю версій усіх бібліотек Firebase)
-    implementation(platform("com.google.firebase:firebase-bom:33.1.0"))
-
-    // 2. Firebase Firestore (NoSQL база даних)
-    // Зверни увагу: версію тут писати не треба, її підтягне BoM
-    implementation("com.google.firebase:firebase-firestore")
-
-    // 3. Coroutines Play Services (КРИТИЧНО ВАЖЛИВО)
-    // Firebase за замовчуванням використовує колбеки (Tasks).
-    // Ця бібліотека додає функцію .await(), щоб Firebase працював із suspend функціями.
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.7.3")
 
     // Retrofit
     implementation("com.squareup.retrofit2:retrofit:2.11.0")

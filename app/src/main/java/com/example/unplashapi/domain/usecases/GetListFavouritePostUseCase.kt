@@ -7,7 +7,7 @@
     import javax.inject.Inject
 
     class GetListFavouritePostUseCase @Inject constructor(private val repository: FavouritePostRepository) {
-        operator fun invoke(userId : String): Flow<List<Post>> {
-            return repository.getFavouritePosts(userId)
+        operator fun invoke(): Flow<List<Post>> {
+            return repository.getFavouritePosts()
         }
     }

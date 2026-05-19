@@ -11,5 +11,4 @@ data class DetailPhoto(
     val authorAvatar: String,
     val tags: List<String>,
     val link: String,
-    val isFavourite: Boolean = false
 )
