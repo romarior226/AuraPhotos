@@ -7,6 +7,7 @@ import com.example.unplashapi.data.network.model.FirebasePostDto
 import com.example.unplashapi.domain.models.Post
 import com.example.unplashapi.domain.repo.FavouritePostRepository
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.firestoreSettings
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -15,7 +16,11 @@ import kotlinx.coroutines.tasks.await
 
 class FirebaseFavouritePostRepositoryImpl @Inject constructor() : FavouritePostRepository {
 
-    private val firestore = FirebaseFirestore.getInstance()
+    private val firestore = FirebaseFirestore.getInstance().apply {
+        firestoreSettings = firestoreSettings {
+            isPersistenceEnabled = true
+        }
+    }
 
     private fun getFavouriteCollectionRef(userId: String) = firestore
         .collection("users")
@@ -44,7 +49,7 @@ class FirebaseFavouritePostRepositoryImpl @Inject constructor() : FavouritePostR
             awaitClose { listener.remove() }
         }
 
-    override suspend fun addFavouritePost(userId: String,post: Post): Long {
+    override suspend fun addFavouritePost(userId: String, post: Post): Long {
         return try {
             val dto = post.toFirebaseDto()
             getFavouriteCollectionRef(userId).document(post.id).set(dto).await()
@@ -55,7 +60,7 @@ class FirebaseFavouritePostRepositoryImpl @Inject constructor() : FavouritePostR
         }
     }
 
-    override suspend fun deleteFavouritePost(userId: String , id: String) {
+    override suspend fun deleteFavouritePost(userId: String, id: String) {
         try {
             getFavouriteCollectionRef(userId).document(id).delete().await()
         } catch (e: Exception) {

@@ -21,8 +21,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.filter
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -86,13 +84,12 @@ class PostViewModel @Inject constructor(
             try {
                 val userId = getLoggedUserUseCase().id
                 myUserId.value = userId
-                viewModelScope.launch {
-                    getListFavouritePostUseCase(userId = userId).collect { list ->
+                getListFavouritePostUseCase(userId = userId).collect { list ->
                         _favouriteIds.value = list.map { it.id }.toSet()
-                    }
                 }
             } catch (e: Exception) {
-                e.printStackTrace()
+                _error.value = e.message
+
             }
         }
     }
